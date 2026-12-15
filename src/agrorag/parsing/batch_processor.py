@@ -163,7 +163,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             env=env,
             check=True,
         )
-        return staging / "_previews" / args.document_id / f"pages-{start}-{stop}"
+        return staging / "_previews" / str(args.document_id) / f"pages-{start}-{stop}"
 
     try:
         source = resolve_document(args.document_id, args.manifest, args.runs_dir, args.raw_dir)
