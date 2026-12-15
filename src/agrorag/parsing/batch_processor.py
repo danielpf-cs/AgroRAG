@@ -14,6 +14,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
 
+from pypdf import PdfReader
+
 from agrorag.parsing.docling_parser import DownloadedDocument, resolve_document
 
 LOGGER = logging.getLogger(__name__)
@@ -126,7 +128,7 @@ def run_batches(
 def main(argv: Sequence[str] | None = None) -> int:
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--id", required=True, dest="document_id")
-    cli.add_argument("--end", type=int, required=True, help="Last PDF page (inclusive)")
+    cli.add_argument("--end", type=int, help="Last PDF page (inclusive)")
     cli.add_argument("--batch-size", type=int, default=3)
     cli.add_argument("--max-batches", type=int)
     cli.add_argument("--min-available-mib", type=int, default=3072)
@@ -134,6 +136,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     cli.add_argument("--runs-dir", type=Path, default=Path("data/manifests/runs"))
     cli.add_argument("--raw-dir", type=Path, default=Path("data/raw"))
     cli.add_argument("--output-dir", type=Path, default=Path("data/processed"))
+    cli.add_argument("--plan-only", action="store_true")
     args = cli.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 
@@ -167,11 +170,21 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     try:
         source = resolve_document(args.document_id, args.manifest, args.runs_dir, args.raw_dir)
+        page_count = len(PdfReader(source.path).pages)
+        LOGGER.info("Detected %d PDF pages", page_count)
+
+        if args.end is not None and args.end != page_count:
+            raise ValueError("End page does not match PDF page count")
+
+        if args.plan_only:
+            LOGGER.info("Planned batches: %d", len(page_ranges(page_count, args.batch_size)))
+            return 0
+
         run_batches(
             source,
             args.output_dir,
             version("docling"),
-            args.end,
+            page_count,
             args.batch_size,
             convert,
             args.min_available_mib,
