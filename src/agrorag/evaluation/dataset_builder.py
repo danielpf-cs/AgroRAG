@@ -280,7 +280,8 @@ def build(
                 used.add(source.evidence_id)
                 used_texts.add(norm_text)
                 print(
-                    f"{doc_id} {kind}: {record['review_status']} ({counts[(doc_id, kind)]}/{target})",
+                    f"{doc_id} {kind}: {record['review_status']} "
+                    f"({counts[(doc_id, kind)]}/{target})",
                     flush=True,
                 )
     return dict(counts)
@@ -377,7 +378,8 @@ def main() -> int:
     )
     for doc_id, (factual, conceptual) in QUOTAS.items():
         print(
-            f"{doc_id}: factual {counts.get((doc_id, 'factual'), 0)}/{factual}; conceptual {counts.get((doc_id, 'conceptual'), 0)}/{conceptual}"
+            f"{doc_id}: factual {counts.get((doc_id, 'factual'), 0)}/{factual}; "
+            f"conceptual {counts.get((doc_id, 'conceptual'), 0)}/{conceptual}"
         )
     print(f"Total approved: {sum(counts.values())}/32")
     return 0
