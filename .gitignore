@@ -37,4 +37,4 @@ qdrant_storage/
 
 # Logs
 *.log
-logs/
+logs//data/manifests/runs/
