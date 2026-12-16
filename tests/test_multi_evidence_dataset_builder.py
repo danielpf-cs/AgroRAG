@@ -1,10 +1,11 @@
 """Offline checks for pair sampling, evidence necessity and resume."""
 
+import json
 import tempfile
 import unittest
 from pathlib import Path
 
-from agrorag.evaluation.dataset_builder import Evidence
+from agrorag.evaluation.dataset_builder import Evidence, digest
 from agrorag.evaluation.multi_evidence_dataset_builder import (
     Candidate,
     Generated,
@@ -15,6 +16,7 @@ from agrorag.evaluation.multi_evidence_dataset_builder import (
     approved,
     build,
     candidate_pairs,
+    repair_quotes,
     validate_candidate,
 )
 
@@ -102,6 +104,81 @@ class TestMultiEvidence(unittest.TestCase):
         self.assertTrue(validate_candidate(item, pair, "comparative"))
         item.support_quotes[0].text = "Citação inexistente nesta fonte."
         self.assertFalse(validate_candidate(item, pair, "comparative"))
+
+    def test_repair_quotes_preserves_answer(self) -> None:
+        pair = example()
+        item = candidate(pair)
+        item.support_quotes[0].text = "Texto não literal"
+        fixed = repair_quotes(item, pair, "comparative")
+        self.assertTrue(validate_candidate(fixed, pair, "comparative"))
+        self.assertEqual(fixed.support_quotes[0].text, pair.a.text)
+        self.assertEqual(fixed.reference_answer, item.reference_answer)
+        self.assertFalse(validate_candidate(item, pair, "comparative"))
+        item.evidence_ids = ["a", "a"]
+        self.assertFalse(
+            validate_candidate(repair_quotes(item, pair, "comparative"), pair, "comparative")
+        )
+
+    def test_rejudge_old_checkpoint_without_generation(self) -> None:
+        pair = example()
+        item = candidate(pair)
+        item.support_quotes[0].text = "Texto não literal"
+
+        def generate(p: Pair, kind: QuestionType) -> tuple[Generated, str]:
+            raise AssertionError("Old generation should be reused")
+
+        def evaluate(p: Pair, fixed: Candidate) -> tuple[Judge, str]:
+            self.assertTrue(validate_candidate(fixed, p, "comparative"))
+            return judgment(), "test"
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / f"{digest(f'comparative:{pair.key}')}.json"
+            previous = {
+                "pipeline_version": "multi-evidence-v1",
+                "corpus_sha256": "corpus",
+                "catalog_sha256": "catalog",
+                "pair_id": pair.key,
+                "requested_type": "comparative",
+                "review_status": "auto_rejected",
+                "reason": "no_valid_candidate",
+                "generator_output": Generated(items=[item]).model_dump(),
+                "generator_model": "test",
+            }
+            path.write_text(json.dumps(previous))
+            counts = build([pair], path.parent, "corpus", "catalog", generate, evaluate)
+            self.assertEqual(counts, {"comparative": 1})
+            record = json.loads(path.read_text())
+            self.assertEqual(record["previous_attempt"], previous)
+            self.assertTrue(record["quote_repaired"])
+            self.assertEqual(
+                build([pair], path.parent, "corpus", "catalog", generate, evaluate), counts
+            )
+
+    def test_attempts_alternate_categories(self) -> None:
+        first = example()
+        second = example()
+        second.a.evidence_id = "c"
+        second.b.evidence_id = "d"
+        calls: list[QuestionType] = []
+
+        def generate(p: Pair, kind: QuestionType) -> tuple[Generated, str]:
+            calls.append(kind)
+            return Generated(items=[]), "test"
+
+        def evaluate(p: Pair, item: Candidate) -> tuple[Judge, str]:
+            raise AssertionError("No candidate")
+
+        with tempfile.TemporaryDirectory() as directory:
+            build(
+                [first, second],
+                Path(directory),
+                "corpus",
+                "catalog",
+                generate,
+                evaluate,
+                max_attempts=2,
+            )
+        self.assertEqual(calls, ["comparative", "multi_hop"])
 
     def test_duplicate_reference_rejected(self) -> None:
         pair = example()
