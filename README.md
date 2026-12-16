@@ -1,10 +1,25 @@
-# AgroRAG
-
-[Português](README.pt-BR.md) · English
-
-An AI research assistant for Brazilian beef cattle nutrition and pasture management.
-
-AgroRAG answers technical questions in Portuguese using a collection of agricultural documents. Instead of relying only on the model's knowledge, it retrieves evidence, cites its sources and can abstain when the documents do not support an answer.
+<p align="center">
+  <img src="docs/assets/agrorag-logo.png" width="92" alt="AgroRAG logo" />
+</p>
+<h1 align="center">AgroRAG</h1>
+<p align="center">Evidence-based AI for Brazilian cattle nutrition and pasture management.</p>
+<p align="center">
+  <img src="docs/assets/badges/python.png" alt="Python" height="23" />
+  <img src="docs/assets/badges/docling.png" alt="Docling" height="23" />
+  <img src="docs/assets/badges/openai.png" alt="OpenAI" height="23" />
+  <img src="docs/assets/badges/bm25.png" alt="BM25" height="23" />
+  <img src="docs/assets/badges/qdrant.png" alt="Qdrant" height="23" />
+  <img src="docs/assets/badges/fastapi.png" alt="FastAPI" height="23" />
+  <img src="docs/assets/badges/web.png" alt="HTML · CSS · JS" height="23" />
+</p>
+<p align="center">
+  <img src="docs/assets/badges/mlflow.png" alt="MLflow" height="23" />
+  <img src="docs/assets/badges/otel.png" alt="OpenTelemetry" height="23" />
+  <img src="docs/assets/badges/prometheus.png" alt="Prometheus" height="23" />
+  <img src="docs/assets/badges/tempo.png" alt="Tempo" height="23" />
+  <img src="docs/assets/badges/grafana.png" alt="Grafana" height="23" />
+</p>
+<p align="center"><a href="README.pt-BR.md">Português</a> · English</p>
 
 ## How it works
 
@@ -43,12 +58,6 @@ The selected configuration uses **30% vector search and 70% keyword search**. MM
 The benchmark uses 40 DEV questions for experimentation and 20 held-out TEST questions for the final evaluation with an LLM judge. The small sample limits generalization. Mean retrieval latency in the local in-memory benchmark was 19.9 ms, excluding generation.
 
 See the [experimental details](docs/experiments-en.md) for more metrics and decisions.
-
-## Tech stack
-
-**Data & AI:** Python · Docling · OpenAI · BM25 · Qdrant  
-**Application:** FastAPI · HTML/CSS/JavaScript  
-**Evaluation & monitoring:** MLflow · OpenTelemetry · Prometheus · Tempo · Grafana
 
 ## Run locally
 

@@ -1,10 +1,25 @@
-# AgroRAG
-
-Português · [English](README.md)
-
-Assistente de pesquisa com IA para nutrição e manejo de pastagens de bovinos de corte no Brasil.
-
-O AgroRAG responde a perguntas técnicas em português com base em documentos agropecuários. Em vez de depender apenas do conhecimento do modelo, ele busca evidências, cita as fontes e pode se abster quando os documentos não sustentam uma resposta.
+<p align="center">
+  <img src="docs/assets/agrorag-logo.png" width="92" alt="AgroRAG logo" />
+</p>
+<h1 align="center">AgroRAG</h1>
+<p align="center">IA fundamentada em evidências para nutrição e manejo de pastagens de bovinos.</p>
+<p align="center">
+  <img src="docs/assets/badges/python.png" alt="Python" height="23" />
+  <img src="docs/assets/badges/docling.png" alt="Docling" height="23" />
+  <img src="docs/assets/badges/openai.png" alt="OpenAI" height="23" />
+  <img src="docs/assets/badges/bm25.png" alt="BM25" height="23" />
+  <img src="docs/assets/badges/qdrant.png" alt="Qdrant" height="23" />
+  <img src="docs/assets/badges/fastapi.png" alt="FastAPI" height="23" />
+  <img src="docs/assets/badges/web.png" alt="HTML · CSS · JS" height="23" />
+</p>
+<p align="center">
+  <img src="docs/assets/badges/mlflow.png" alt="MLflow" height="23" />
+  <img src="docs/assets/badges/otel.png" alt="OpenTelemetry" height="23" />
+  <img src="docs/assets/badges/prometheus.png" alt="Prometheus" height="23" />
+  <img src="docs/assets/badges/tempo.png" alt="Tempo" height="23" />
+  <img src="docs/assets/badges/grafana.png" alt="Grafana" height="23" />
+</p>
+<p align="center">Português · <a href="README.md">English</a></p>
 
 ## Como funciona
 
@@ -43,12 +58,6 @@ A configuração escolhida combina **30% de busca vetorial e 70% de busca por pa
 O benchmark utiliza 40 perguntas DEV para os experimentos e 20 perguntas TEST reservadas para a avaliação final com um LLM Judge. A amostra pequena limita a generalização. A busca levou em média 19,9 ms no benchmark local em memória, sem contar a geração.
 
 Veja os [detalhes dos experimentos](docs/experiments-pt.md) para mais métricas e decisões.
-
-## Tecnologias
-
-**Dados e IA:** Python · Docling · OpenAI · BM25 · Qdrant  
-**Aplicação:** FastAPI · HTML/CSS/JavaScript  
-**Avaliação e monitoramento:** MLflow · OpenTelemetry · Prometheus · Tempo · Grafana
 
 ## Executar localmente
 
