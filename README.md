@@ -2,114 +2,68 @@
 
 [Português](README.pt-BR.md) · English
 
-An AI-powered research assistant for Brazilian beef cattle nutrition and pasture management. Ask a technical question in Portuguese and get an answer backed by excerpts and page references from the document collection.
+An AI research assistant for Brazilian beef cattle nutrition and pasture management.
 
-When the available evidence is insufficient, AgroRAG can abstain instead of guessing.
+AgroRAG answers technical questions in Portuguese using a collection of agricultural documents. Instead of relying only on the model's knowledge, it retrieves evidence, cites its sources and can abstain when the documents do not support an answer.
 
-## Architecture
+## How it works
 
-![AgroRAG architecture: document preparation, online query and evaluation](docs/assets/architecture-en.png)
+![AgroRAG architecture](docs/assets/architecture-en.png)
 
-The Core Engine retrieves the five best chunks, generates an answer with citations and validates its structure. The model can abstain when evidence is insufficient; invalid citations are rejected. Monitoring records latency, tokens, outcomes and traces without automatically logging question text.
+- **Data:** PDFs processed with Docling and organized into 635 searchable chunks.
+- **Retrieval:** vector search with Qdrant and keyword search with BM25.
+- **Generation:** five relevant chunks are sent to the model, which returns an answer with citations.
+- **Monitoring:** latency, token usage and query outcomes are tracked in Grafana.
 
 ## Experiments
 
-### 1. Document processing and retrieval
+The main goal was to find the retrieval configuration that best covers the evidence needed to answer a question.
 
-PDFs were processed with Docling, retaining text, tables, document IDs and page references. Three chunking strategies were implemented:
+| Experiment | What was tested |
+|---|---|
+| Chunking | Fixed, hierarchical and hybrid |
+| Weighted RRF | 33 configurations |
+| MMR | 14 configurations |
+| Reranking | 6 configurations |
+| Generation | Prompt refinement and top-5 vs. top-10 |
 
-| Strategy | Chunks |
-|---|---:|
-| Fixed | 369 |
-| Hierarchical | 588 |
-| Hybrid (selected) | 635 |
+The selected configuration uses **30% vector search and 70% keyword search**. MMR and reranking were left out because they did not improve evidence recall in the tested settings. Top-5 also uses less context than top-10.
 
-The selected hybrid configuration uses up to 512 tokens and 64-token overlap. It uses `text-embedding-3-small` (1,536 dimensions), cosine similarity and BM25.
+## Results
 
-### 2. Ranking optimization
+![Retrieval experiments and final TEST results](docs/assets/results-en.png)
 
-Experiments used DEV (40 questions, 37 answerable). Retrieval metrics measure annotated evidence, not merely whether a relevant document appears.
-
-| Experiment | Configurations |
-|---|---:|
-| Weighted RRF: 11 weights × 3 strategies | 33 |
-| MMR: 7 λ values × 2 RRF weights | 14 |
-| Cross-encoder: 3 depths × 2 RRF weights | 6 |
-
-RRF and MMR sweeps reused previously retrieved candidates, with no new OpenAI or Qdrant calls. The `BAAI/bge-reranker-v2-m3` cross-encoder scored 2,000 unique question/chunk pairs on a Tesla T4.
-
-| Hybrid configuration on DEV | Recall@5 | All evidence@5 | MRR@5 |
-|---|---:|---:|---:|
-| BM25 (100% keyword) | 82.43% | 81.08% | 0.7523 |
-| **RRF 30/70** | **83.78%** | **81.08%** | 0.7099 |
-| RRF + MMR (λ = 0.8) | 81.08% | 78.38% | 0.7023 |
-| RRF + reranker (top-20) | 81.08% | 78.38% | 0.7523 |
-
-![Effect of lambda on MMR](docs/assets/mmr-en.png)
-
-**Decision:** prioritize evidence coverage and keep RRF 30/70. Some MMR settings tied the baseline. The cross-encoder improved MRR in this setting but lowered recall and full evidence coverage. Both were disabled.
-
-### 3. Generation and answer evaluation
-
-The `gpt-6-luna` generator answers from retrieved context only. Claims carry literal citations; an LLM judge (`gpt-6.1-terra`) assesses correctness, completeness, grounding and abstention.
-
-In a six-question pilot, top-5 passed 5/6 and top-10 passed 4/6, including correct abstentions. The main issue was avoidable abstention despite sufficient context. Prompt V2 emphasized combining complementary evidence while retaining citation requirements.
-
-| Prompt V2 (40 DEV questions) | Top-5 | Top-10 |
-|---|---:|---:|
-| Structural validity | 97.5% | 92.5% |
-| Abstention | 15% | 15% |
-| Total input tokens | 94,858 | 173,322 |
-
-These are structure and usage measurements, not semantic quality scores. The frozen configuration uses top-5. MLflow tracks configurations, dataset hashes, models and results for traceability.
-
-## Final results — TEST
-
-![DEV retrieval comparison and held-out TEST results](docs/assets/results-en.png)
-
-| Metric | Result |
+| Final TEST (20 questions) | Result |
 |---|---:|
 | Strict pass rate | **90% (18/20)** |
-| Pass rate on answerable questions | 88.9% (16/18) |
-| Correct abstention on unanswerable questions | 100% (2/2) |
-| Evidence recall@5 | 94.44% |
-| All evidence@5 | 94.44% |
-| MRR@5 | 0.7083 |
+| Evidence recall@5 | **94.44%** |
 | Structural validity | 95% |
-| Mean retrieval latency | 19.94 ms |
+| Correct abstention | 2/2 |
 
-TEST was held out for the final evaluation of a single frozen configuration. Of the two non-passing cases, one failed structural validation and one failed answer quality. One benchmark/context conflict was also recorded.
+The benchmark uses 40 DEV questions for experimentation and 20 held-out TEST questions for the final evaluation with an LLM judge. The small sample limits generalization. Mean retrieval latency in the local in-memory benchmark was 19.9 ms, excluding generation.
 
-**Limitations:** TEST contains only 20 questions and uses automated judging. Latency measures retrieval with local in-memory Qdrant, not end-to-end response time. Citation validation is structural, not proof of semantic grounding. The local application passed 157 automated software tests, a separate measure from RAG quality.
+See the [experimental details](docs/experiments-en.md) for more metrics and decisions.
 
 ## Tech stack
 
-**RAG:** Docling · Python · BM25 · Qdrant · OpenAI  
-**Application:** FastAPI · HTML/CSS/JavaScript · optional LangGraph integration  
+**Data & AI:** Python · Docling · OpenAI · BM25 · Qdrant  
+**Application:** FastAPI · HTML/CSS/JavaScript  
 **Evaluation & monitoring:** MLflow · OpenTelemetry · Prometheus · Tempo · Grafana
 
 ## Run locally
 
-Requires Python, uv, an OpenAI API key, the exported runtime data and a populated Qdrant collection. A fresh clone alone does not include the runtime data or build the index.
+Requires a prepared runtime data export, a populated Qdrant collection, uv and an OpenAI API key set in the environment.
 
 ```bash
-uv sync
-# Existing local Qdrant container
+uv sync --locked
 podman start agrorag-qdrant
-
-export AGRO_RUNTIME_ROOT="$HOME/.local/share/agrorag/runtime-v1"
-export AGRO_QDRANT_URL="http://127.0.0.1:6333"
-read -rs -p "OpenAI API key: " OPENAI_API_KEY; echo
-export OPENAI_API_KEY
-
-uv run python -m agrorag.cli --root "$AGRO_RUNTIME_ROOT" --check
+uv run python -m agrorag.cli --check --root "$HOME/.local/share/agrorag/runtime-v1"
 uv run uvicorn agrorag.web.app:create_web_app --factory --host 127.0.0.1 --port 8000
 ```
 
-Open [the web app](http://localhost:8000) or [API docs](http://localhost:8000/docs). For the optional monitoring stack, run `bash infra/observability/start.sh` and set `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://127.0.0.1:4318/v1/traces` before starting the API.
+Open [the web app](http://localhost:8000) or [API docs](http://localhost:8000/docs).
 
-```bash
-uv run pytest -q
-```
+- [Runtime setup and data export](CORE_RUNTIME.md)
+- [Monitoring setup](OBSERVABILITY.md)
 
-AgroRAG is a local research prototype, not a substitute for individual veterinary or technical advice.
+Research prototype for informational use, not individual veterinary advice.
