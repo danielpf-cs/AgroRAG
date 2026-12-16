@@ -12,6 +12,7 @@ dependencies = [
     "openai>=3.69.1",
     "pydantic>=2.14.4",
     "pypdf>=7.4.0",
+    "qdrant-client>=1.20.1",
     "tiktoken>=0.14.0",
 ]
 
