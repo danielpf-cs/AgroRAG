@@ -37,4 +37,11 @@ qdrant_storage/
 
 # Logs
 *.log
-logs//data/manifests/runs/
+logs/
+data/manifests/runs/
+
+# Local artifacts
+*.db
+runtime-v1/
+data/manifests/agrorag_vectors_v1.zip
+agro_runtime_data*.zip

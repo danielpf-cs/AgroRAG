@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#173c32">
+  <title>AgroRAG — Consulta técnica</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/ui/assets/styles.css">
+  <script src="/ui/assets/app.js" defer></script>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar" aria-label="Navegação principal">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <div><div class="brand-name">Agro<span>RAG</span></div><div class="brand-sub">Pesquisa agropecuária</div></div>
+      </div>
+      <button class="new-button" id="new-query"><span aria-hidden="true">＋</span> Nova consulta</button>
+      <div class="history-section">
+        <div class="section-label"><span>Histórico da sessão</span><button id="clear-history" class="text-button" type="button" disabled>Limpar</button></div>
+        <div id="history"><p class="history-empty">Suas consultas aparecerão aqui.</p></div>
+      </div>
+      <div class="sidebar-bottom">
+        <div class="sidebar-label">Ferramentas</div>
+        <a class="nav-link" href="/docs" target="_blank" rel="noopener">Documentação da API <span aria-hidden="true">↗</span></a>
+        <a class="nav-link" href="http://localhost:3000/d/agrorag-runtime-v1" target="_blank" rel="noopener">Monitoramento <span aria-hidden="true">↗</span></a>
+        <div class="sidebar-footer"><span>AgroRAG V1</span><span>Local</span></div>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div class="breadcrumb">AgroRAG <span>/</span> <strong>Consulta técnica</strong></div>
+        <div class="header-actions"><button id="toggle-sources" class="subtle-button" type="button" aria-expanded="false" aria-controls="evidence-panel">Fontes</button><button id="toggle-theme" class="subtle-button" type="button" aria-pressed="false">Modo escuro</button><button id="connection" class="connection checking" type="button" title="Verificar disponibilidade da API"><span class="connection-dot"></span><span id="connection-text">Verificando API</span><span aria-hidden="true" class="refresh">↻</span></button></div>
+      </header>
+      <div class="workspace sources-closed" id="workspace">
+        <section class="query-column" aria-label="Consulta">
+          <div class="intro" id="intro">
+            <h1>O que você quer<br>investigar hoje?</h1>
+            <p class="intro-copy">Pesquise nutrição e manejo de pastagens de bovinos de corte. Cada resposta vem acompanhada das evidências recuperadas do acervo técnico.</p>
+          </div>
+          <form id="query-form" class="composer">
+            <label for="question">Sua pergunta</label>
+            <textarea id="question" placeholder="O que você gostaria de saber sobre pecuária de corte?" maxlength="4000" rows="3" required></textarea>
+            <div class="composer-footer">
+              <div class="composer-info"><span class="small-muted" id="character-count">0 / 4000</span><span class="keyboard-hint">Ctrl + Enter para consultar</span></div>
+              <button type="submit" class="primary-button" id="submit">Consultar <span aria-hidden="true">↑</span></button>
+            </div>
+          </form>
+          <div id="suggestions" class="suggestions">
+            <div class="section-label">Sugestões de pesquisa</div>
+            <div class="suggestion-grid">
+              <button type="button" data-question="Quais fatores influenciam a qualidade nutricional das forragens?"><span class="topic">Nutrição animal</span><span>O que influencia a qualidade da forragem?</span><b aria-hidden="true">↗</b></button>
+              <button type="button" data-question="Quais práticas contribuem para a recuperação de pastagens degradadas?"><span class="topic">Manejo</span><span>Como recuperar pastagens degradadas?</span><b aria-hidden="true">↗</b></button>
+              <button type="button" data-question="Quais estratégias de suplementação são descritas para a estação seca?"><span class="topic">Suplementação</span><span>Estratégias para o período seco</span><b aria-hidden="true">↗</b></button>
+            </div>
+          </div>
+          <div id="loading" class="loading" hidden role="status" aria-live="polite"><span class="spinner"></span><div><strong>Consultando o acervo</strong><div>Buscando evidências e preparando a resposta… <span id="elapsed">0 s</span></div></div></div>
+          <section id="result" class="result" hidden aria-label="Resultado da consulta" tabindex="-1"></section>
+          <p class="notice">Consulta informativa. Não substitui orientação técnica ou veterinária individualizada.</p>
+        </section>
+        <aside class="evidence-column" id="evidence-panel" aria-label="Evidências" hidden>
+          <div class="evidence-head"><div><h2>Fontes e evidências</h2><p>Documentos efetivamente recuperados</p></div><button id="close-sources" class="icon-button" type="button" aria-label="Fechar painel de fontes">×</button></div>
+          <div id="source-filters" class="source-filters" hidden><button type="button" id="filter-cited" aria-pressed="true">Citadas <span id="cited-count">0</span></button><button type="button" id="filter-all" aria-pressed="false">Todos <span id="source-count">0</span></button></div>
+          <div id="evidence-list" class="evidence-list">
+            <div class="empty-evidence"><span class="book-mark" aria-hidden="true">▤</span><strong>Nenhuma fonte recuperada</strong><p>Faça uma consulta para visualizar documentos, páginas e citações.</p></div>
+          </div>
+          <details id="diagnostics" class="diagnostics" hidden>
+            <summary>Detalhes da execução</summary><dl id="diagnostics-list"></dl>
+            <button id="copy-trace" class="text-button" type="button">Copiar identificador da consulta</button>
+          </details>
+          <div class="config-card"><h2>Acervo técnico</h2><p>Nutrição, suplementação e manejo de pastagens de bovinos de corte.</p><dl id="config-list"><dt>Configuração</dt><dd>Verificando…</dd></dl></div>
+        </aside>
+      </div>
+    </main>
+  </div>
+  <div class="toast" id="toast" hidden role="status"></div>
+</body>
+</html>
