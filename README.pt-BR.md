@@ -21,6 +21,10 @@
 </p>
 <p align="center">Português · <a href="README.md">English</a></p>
 
+## Demonstração
+
+![Demonstração do AgroRAG](docs/assets/agrorag-demo.gif)
+
 ## Como funciona
 
 ![Arquitetura do AgroRAG](docs/assets/architecture-pt.png)
